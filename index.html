@@ -1,0 +1,1238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StudyFlow — Daily Planner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #F7F5F0;
+    --surface: #FFFFFF;
+    --surface2: #F0EDE6;
+    --border: #E2DDD5;
+    --text: #1A1714;
+    --text-muted: #7A746C;
+    --accent: #3D5A3E;
+    --accent-light: #EBF2EB;
+    --accent-mid: #6B9E6D;
+    --urgent: #8B3A2A;
+    --urgent-light: #F5EAE7;
+    --purple: #4A3F6B;
+    --purple-light: #EEEAF5;
+    --amber: #7A5C1E;
+    --amber-light: #F5EDDC;
+    --warn: #7A4F1E;
+    --warn-light: #FDF3E7;
+    --radius: 14px;
+    --radius-sm: 8px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; font-size: 15px; }
+
+  .shell { max-width: 680px; margin: 0 auto; padding: 0 20px 60px; }
+
+  header {
+    padding: 26px 0 20px;
+    display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid var(--border); margin-bottom: 26px;
+    gap: 10px; flex-wrap: wrap;
+  }
+
+  .logo { font-family: 'DM Serif Display', serif; font-size: 23px; color: var(--text); letter-spacing: -0.02em; }
+  .logo span { color: var(--accent); font-style: italic; }
+  .header-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+  .chip {
+    font-size: 12px; padding: 5px 12px;
+    border-radius: 100px; border: 1px solid var(--border);
+    background: var(--surface2); color: var(--text-muted);
+  }
+
+  .streak-chip {
+    font-size: 12px; font-weight: 500;
+    background: var(--amber-light); color: var(--amber);
+    padding: 5px 12px; border-radius: 100px;
+    border: 1px solid #E8D5AE; cursor: pointer;
+  }
+
+  .screen { display: none; animation: fadeIn 0.22s ease; }
+  .screen.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+  .heading { font-family: 'DM Serif Display', serif; font-size: 25px; color: var(--text); letter-spacing: -0.02em; margin-bottom: 5px; }
+  .sub { color: var(--text-muted); font-size: 14px; margin-bottom: 20px; font-weight: 300; line-height: 1.5; }
+
+  /* Alert */
+  .alert { border-radius: var(--radius-sm); padding: 13px 15px; font-size: 13px; margin-bottom: 14px; line-height: 1.5; border-left: 3px solid; }
+  .alert-warn { background: var(--warn-light); color: var(--warn); border-color: #D4841A; }
+  .alert-urgent { background: var(--urgent-light); color: var(--urgent); border-color: #C0523D; }
+  .alert-success { background: var(--accent-light); color: var(--accent); border-color: var(--accent-mid); }
+  .alert strong { font-weight: 600; }
+
+  /* Card */
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; margin-bottom: 14px; }
+
+  /* Energy */
+  .energy-grid { display: flex; flex-direction: column; gap: 9px; margin-bottom: 18px; }
+  .energy-btn {
+    background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--radius);
+    padding: 15px 17px; cursor: pointer; text-align: left; transition: all 0.17s;
+    display: flex; align-items: center; gap: 13px;
+  }
+  .energy-btn:hover { border-color: var(--accent-mid); background: var(--accent-light); }
+  .energy-btn.selected { border-color: var(--accent); background: var(--accent-light); box-shadow: 0 0 0 3px rgba(61,90,62,0.09); }
+  .energy-btn.selected .e-title { color: var(--accent); }
+  .energy-icon { width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+  .icon-high { background: #EBF2EB; }
+  .icon-med { background: #FFF8EC; }
+  .icon-low { background: #F0EDFA; }
+  .e-title { font-weight: 600; font-size: 14px; margin-bottom: 2px; color: var(--text); }
+  .e-desc { font-size: 12px; color: var(--text-muted); font-weight: 300; }
+
+  /* Form */
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+  .form-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+  .field-label { font-size: 11px; font-weight: 500; color: var(--text-muted); letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 5px; }
+  input, select {
+    width: 100%; padding: 9px 12px;
+    background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm);
+    font-family: 'DM Sans', sans-serif; font-size: 14px; color: var(--text);
+    outline: none; transition: border-color 0.14s; -webkit-appearance: none; appearance: none;
+  }
+  input:focus, select:focus { border-color: var(--accent); background: #fff; }
+  input::placeholder { color: var(--text-muted); }
+
+  /* Buttons */
+  .btn { padding: 10px 20px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface); font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 500; color: var(--text); cursor: pointer; transition: all 0.14s; }
+  .btn:hover { background: var(--surface2); }
+  .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .btn-primary:hover { background: #2E4530; border-color: #2E4530; }
+  .btn-amber { background: var(--amber-light); color: var(--amber); border-color: #E8D5AE; }
+  .btn-amber:hover { background: #EDDFBB; }
+  .btn-full { width: 100%; display: block; text-align: center; }
+  .btn-sm { padding: 6px 12px; font-size: 13px; }
+  .btn-row { display: flex; justify-content: flex-end; gap: 9px; margin-top: 17px; }
+
+  /* Tags */
+  .tag { display: inline-flex; align-items: center; font-size: 11px; font-weight: 500; padding: 3px 9px; border-radius: 100px; letter-spacing: 0.03em; }
+  .tag-high { background: var(--accent-light); color: var(--accent); }
+  .tag-med { background: var(--amber-light); color: var(--amber); }
+  .tag-low { background: var(--surface2); color: var(--text-muted); }
+  .tag-energy { background: var(--purple-light); color: var(--purple); }
+
+  /* Task item */
+  .task-item { display: flex; align-items: flex-start; gap: 11px; padding: 13px 0; border-bottom: 1px solid var(--border); }
+  .task-item:last-child { border-bottom: none; }
+  .check-ring { width: 21px; height: 21px; border-radius: 50%; border: 2px solid var(--border); cursor: pointer; flex-shrink: 0; display: flex; align-items: center; justify-content: center; margin-top: 1px; transition: all 0.14s; font-size: 12px; color: #fff; }
+  .check-ring:hover { border-color: var(--accent); }
+  .check-ring.done { background: var(--accent); border-color: var(--accent); }
+  .task-body { flex: 1; }
+  .task-name { font-weight: 500; font-size: 15px; color: var(--text); }
+  .task-name.done { text-decoration: line-through; color: var(--text-muted); }
+  .task-meta { font-size: 12px; color: var(--text-muted); margin-top: 2px; font-weight: 300; }
+  .task-right { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+
+  /* Micro */
+  .micro-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .micro-card { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px 13px; font-size: 13px; color: var(--text-muted); cursor: pointer; transition: all 0.14s; text-align: left; }
+  .micro-card:hover { border-color: var(--accent-mid); color: var(--accent); background: var(--accent-light); }
+  .micro-card strong { display: block; font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 2px; }
+  .micro-card:hover strong { color: var(--accent); }
+
+  /* Buckets */
+  .bucket-section { margin-bottom: 20px; }
+  .bucket-head { display: flex; align-items: center; gap: 8px; margin-bottom: 9px; }
+  .bucket-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.07em; color: var(--text-muted); white-space: nowrap; }
+  .bucket-line { flex: 1; height: 1px; background: var(--border); }
+
+  /* Stats */
+  .stats-row { display: grid; grid-template-columns: repeat(3,1fr); gap: 9px; margin-bottom: 16px; }
+  .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 13px 14px; text-align: center; }
+  .stat-num { font-family: 'DM Serif Display', serif; font-size: 23px; color: var(--text); }
+  .stat-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; margin-top: 2px; }
+
+  /* Progress */
+  .progress-wrap { margin-bottom: 20px; }
+  .progress-track { height: 5px; background: var(--border); border-radius: 3px; overflow: hidden; margin-bottom: 5px; }
+  .progress-fill { height: 100%; background: var(--accent); border-radius: 3px; transition: width 0.4s ease; }
+  .progress-text { font-size: 12px; color: var(--text-muted); }
+
+  /* Week chart */
+  .week-row { display: flex; gap: 6px; align-items: flex-end; margin-bottom: 18px; }
+  .week-day { flex: 1; text-align: center; }
+  .week-bar-wrap { height: 48px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 4px; }
+  .week-bar { width: 100%; border-radius: 3px 3px 0 0; min-height: 3px; }
+  .bar-high { background: var(--accent); }
+  .bar-med { background: #E8D5AE; }
+  .bar-low { background: #C9C4E0; }
+  .bar-empty { background: var(--border); }
+  .week-label { font-size: 10px; color: var(--text-muted); }
+  .week-pct { font-size: 10px; font-weight: 600; color: var(--text-muted); margin-bottom: 3px; }
+
+  /* Style pills */
+  .style-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0 18px; }
+  .style-pill { padding: 12px 13px; border-radius: var(--radius-sm); border: 1.5px solid var(--border); background: var(--surface); cursor: pointer; text-align: left; transition: all 0.14s; font-size: 13px; font-weight: 500; color: var(--text); }
+  .style-pill:hover { border-color: var(--accent-mid); background: var(--accent-light); }
+  .style-pill.selected { border-color: var(--accent); background: var(--accent-light); color: var(--accent); }
+  .style-pill span { display: block; font-size: 11px; color: var(--text-muted); font-weight: 300; margin-top: 2px; }
+  .style-pill.selected span { color: var(--accent-mid); }
+
+  /* Nav pill */
+  .nav-pill { display: inline-flex; align-items: center; gap: 5px; background: var(--surface2); border: 1px solid var(--border); border-radius: 100px; padding: 5px 12px; font-size: 13px; color: var(--text-muted); cursor: pointer; transition: all 0.14s; margin-bottom: 20px; }
+  .nav-pill:hover { background: var(--border); }
+
+  /* Tip box */
+  .tip-box { background: var(--accent-light); border: 1px solid #C5DAC6; border-radius: var(--radius-sm); padding: 11px 14px; font-size: 13px; color: var(--accent); margin-bottom: 17px; font-weight: 300; line-height: 1.55; }
+  .tip-box strong { font-weight: 600; }
+
+  /* Tabs */
+  .tab-row { display: flex; border-bottom: 1px solid var(--border); margin-bottom: 18px; }
+  .tab { padding: 9px 17px; font-size: 13px; font-weight: 500; color: var(--text-muted); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; transition: all 0.14s; }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; animation: fadeIn 0.18s ease; }
+
+  /* Insight line */
+  .insight-line { font-size: 13px; color: var(--text-muted); font-weight: 300; padding: 9px 0; border-bottom: 1px solid var(--border); line-height: 1.5; }
+  .insight-line:last-child { border-bottom: none; }
+  .insight-line strong { color: var(--text); font-weight: 500; }
+
+  .divider { height: 1px; background: var(--border); margin: 20px 0; }
+  .bottom-actions { display: flex; gap: 9px; justify-content: space-between; align-items: center; flex-wrap: wrap; }
+
+  /* ── Intro slides ─────────────────────────────────────────────────────────── */
+  #intro-overlay {
+    position: fixed; inset: 0; z-index: 1000;
+    background: #F7F5F0;
+    display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+
+  .intro-slides {
+    flex: 1; display: flex;
+    transition: transform 0.55s cubic-bezier(0.77,0,0.18,1);
+  }
+
+  .intro-slide {
+    min-width: 100vw; height: 100%;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 48px 36px 32px;
+    text-align: center;
+    position: relative;
+  }
+
+  /* Slide colour themes */
+  .slide-0 { background: #1A1714; }
+  .slide-1 { background: #F7F5F0; }
+  .slide-2 { background: #3D5A3E; }
+  .slide-3 { background: #4A3F6B; }
+
+  .intro-eyebrow {
+    font-size: 11px; font-weight: 600; letter-spacing: 0.12em;
+    text-transform: uppercase; margin-bottom: 20px;
+    opacity: 0.55;
+  }
+
+  .intro-headline {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(32px, 8vw, 52px);
+    line-height: 1.1; letter-spacing: -0.02em;
+    margin-bottom: 18px;
+    max-width: 520px;
+  }
+
+  .intro-body {
+    font-size: clamp(14px, 3.5vw, 17px);
+    line-height: 1.65; font-weight: 300;
+    max-width: 420px; opacity: 0.72;
+    margin-bottom: 0;
+  }
+
+  /* Text colours per slide */
+  .slide-0 .intro-eyebrow,
+  .slide-0 .intro-headline,
+  .slide-0 .intro-body { color: #F7F5F0; }
+
+  .slide-1 .intro-eyebrow { color: var(--text-muted); }
+  .slide-1 .intro-headline { color: var(--text); }
+  .slide-1 .intro-body { color: var(--text-muted); }
+
+  .slide-2 .intro-eyebrow,
+  .slide-2 .intro-headline,
+  .slide-2 .intro-body { color: #EBF2EB; }
+
+  .slide-3 .intro-eyebrow,
+  .slide-3 .intro-headline,
+  .slide-3 .intro-body { color: #EEEAF5; }
+
+  /* Illustration area */
+  .intro-visual {
+    width: 100%; max-width: 360px;
+    margin: 0 auto 32px;
+    flex-shrink: 0;
+  }
+
+  /* Bottom nav bar */
+  .intro-nav {
+    padding: 20px 32px 36px;
+    display: flex; align-items: center; justify-content: space-between;
+    flex-shrink: 0;
+    position: relative; z-index: 2;
+  }
+
+  .intro-dots { display: flex; gap: 7px; align-items: center; }
+
+  .intro-dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    transition: all 0.3s ease; cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .intro-btn-skip {
+    font-size: 13px; font-weight: 500;
+    background: none; border: none; cursor: pointer;
+    opacity: 0.45; transition: opacity 0.2s;
+    font-family: 'DM Sans', sans-serif;
+    padding: 8px 4px;
+  }
+
+  .intro-btn-skip:hover { opacity: 0.7; }
+
+  .intro-btn-next {
+    font-size: 14px; font-weight: 600;
+    padding: 12px 26px; border-radius: 100px;
+    border: none; cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    transition: all 0.2s ease;
+    letter-spacing: 0.01em;
+  }
+
+  .intro-btn-next:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(0,0,0,0.15); }
+
+  /* Nav colours change per slide */
+  .nav-dark  .intro-btn-skip { color: #F7F5F0; }
+  .nav-dark  .intro-dot       { background: rgba(247,245,240,0.25); }
+  .nav-dark  .intro-dot.active { background: #F7F5F0; width: 20px; border-radius: 4px; }
+  .nav-dark  .intro-btn-next  { background: #F7F5F0; color: #1A1714; }
+
+  .nav-light .intro-btn-skip { color: var(--text); }
+  .nav-light .intro-dot       { background: rgba(26,23,20,0.18); }
+  .nav-light .intro-dot.active { background: var(--accent); width: 20px; border-radius: 4px; }
+  .nav-light .intro-btn-next  { background: var(--accent); color: #fff; }
+
+  .nav-green .intro-btn-skip { color: #EBF2EB; }
+  .nav-green .intro-dot       { background: rgba(235,242,235,0.3); }
+  .nav-green .intro-dot.active { background: #EBF2EB; width: 20px; border-radius: 4px; }
+  .nav-green .intro-btn-next  { background: #EBF2EB; color: var(--accent); }
+
+  .nav-purple .intro-btn-skip { color: #EEEAF5; }
+  .nav-purple .intro-dot       { background: rgba(238,234,245,0.3); }
+  .nav-purple .intro-dot.active { background: #EEEAF5; width: 20px; border-radius: 4px; }
+  .nav-purple .intro-btn-next  { background: #EEEAF5; color: var(--purple); }
+
+  /* Animated SVG illustrations */
+  .il-float { animation: ilFloat 4s ease-in-out infinite; }
+  .il-float2 { animation: ilFloat 5s ease-in-out infinite 0.8s; }
+  @keyframes ilFloat { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
+
+  .il-pulse { animation: ilPulse 2.5s ease-in-out infinite; }
+  @keyframes ilPulse { 0%,100%{opacity:1} 50%{opacity:0.6} }
+
+  @keyframes barGrow {
+    from { transform: scaleY(0); }
+    to   { transform: scaleY(1); }
+  }
+
+  .bar-anim { transform-origin: bottom; animation: barGrow 0.7s cubic-bezier(0.34,1.56,0.64,1) both; }
+  .bar-anim:nth-child(2) { animation-delay: 0.1s; }
+  .bar-anim:nth-child(3) { animation-delay: 0.2s; }
+  .bar-anim:nth-child(4) { animation-delay: 0.3s; }
+  .bar-anim:nth-child(5) { animation-delay: 0.4s; }
+  .bar-anim:nth-child(6) { animation-delay: 0.5s; }
+  .bar-anim:nth-child(7) { animation-delay: 0.6s; }
+</style>
+</head>
+<body>
+
+<!-- ── INTRO OVERLAY ──────────────────────────────────────────────────────── -->
+<div id="intro-overlay" style="display:none">
+
+  <div class="intro-slides" id="intro-slides">
+
+    <!-- Slide 0: Hook -->
+    <div class="intro-slide slide-0">
+      <div class="intro-visual">
+        <svg viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg" width="100%">
+          <!-- Moon -->
+          <circle cx="260" cy="40" r="28" fill="#F7F5F0" opacity="0.08" class="il-float"/>
+          <circle cx="272" cy="32" r="21" fill="#1A1714"/>
+          <!-- Stars -->
+          <circle cx="60" cy="30" r="2" fill="#F7F5F0" opacity="0.4" class="il-pulse"/>
+          <circle cx="120" cy="18" r="1.5" fill="#F7F5F0" opacity="0.3" class="il-pulse"/>
+          <circle cx="200" cy="50" r="1.5" fill="#F7F5F0" opacity="0.25" class="il-pulse"/>
+          <circle cx="40" cy="70" r="1" fill="#F7F5F0" opacity="0.2"/>
+          <circle cx="290" cy="80" r="1.5" fill="#F7F5F0" opacity="0.2"/>
+          <!-- Desk surface -->
+          <rect x="20" y="148" width="280" height="6" rx="3" fill="#F7F5F0" opacity="0.08"/>
+          <!-- Laptop body -->
+          <rect x="80" y="100" width="160" height="46" rx="6" fill="#2A2420" class="il-float"/>
+          <rect x="86" y="106" width="148" height="34" rx="3" fill="#3D5A3E" opacity="0.9"/>
+          <!-- Screen glow -->
+          <rect x="88" y="108" width="144" height="30" rx="2" fill="#EBF2EB" opacity="0.12"/>
+          <!-- Tiny text lines on screen -->
+          <rect x="96" y="116" width="60" height="3" rx="1.5" fill="#EBF2EB" opacity="0.5"/>
+          <rect x="96" y="122" width="90" height="3" rx="1.5" fill="#EBF2EB" opacity="0.3"/>
+          <rect x="96" y="128" width="44" height="3" rx="1.5" fill="#EBF2EB" opacity="0.2"/>
+          <!-- Laptop base -->
+          <rect x="68" y="146" width="184" height="5" rx="2.5" fill="#2A2420"/>
+          <!-- Coffee cup -->
+          <rect x="256" y="120" width="22" height="26" rx="4" fill="#2A2420" class="il-float2"/>
+          <rect x="260" y="116" width="14" height="6" rx="3" fill="#3D5A3E" opacity="0.7"/>
+          <path d="M278 131 Q286 131 286 137 Q286 143 278 143" stroke="#2A2420" stroke-width="2.5" fill="none"/>
+          <!-- Steam -->
+          <path d="M263 112 Q265 107 263 102" stroke="#F7F5F0" stroke-width="1.5" fill="none" opacity="0.3" stroke-linecap="round" class="il-pulse"/>
+          <path d="M269 110 Q271 105 269 100" stroke="#F7F5F0" stroke-width="1.5" fill="none" opacity="0.2" stroke-linecap="round" class="il-pulse"/>
+          <!-- Book stack -->
+          <rect x="44" y="126" width="30" height="6" rx="2" fill="#6B9E6D" opacity="0.7" class="il-float"/>
+          <rect x="42" y="132" width="34" height="6" rx="2" fill="#4A3F6B" opacity="0.7"/>
+          <rect x="40" y="138" width="38" height="8" rx="2" fill="#8B3A2A" opacity="0.6"/>
+        </svg>
+      </div>
+      <div class="intro-eyebrow">StudyFlow</div>
+      <div class="intro-headline">Not every day feels<br><em>the same.</em></div>
+      <div class="intro-body">Some days you're sharp. Others you're running on fumes. Your planner should know the difference.</div>
+    </div>
+
+    <!-- Slide 1: How it works -->
+    <div class="intro-slide slide-1">
+      <div class="intro-visual">
+        <svg viewBox="0 0 320 180" xmlns="http://www.w3.org/2000/svg" width="100%">
+          <!-- Three energy cards -->
+          <!-- High -->
+          <rect x="20" y="30" width="84" height="120" rx="12" fill="#EBF2EB" class="il-float"/>
+          <rect x="28" y="44" width="68" height="36" rx="8" fill="#3D5A3E" opacity="0.15"/>
+          <text x="50" y="68" font-size="22" text-anchor="middle" font-family="sans-serif">⚡</text>
+          <rect x="28" y="90" width="50" height="5" rx="2.5" fill="#3D5A3E" opacity="0.35"/>
+          <rect x="28" y="100" width="64" height="4" rx="2" fill="#3D5A3E" opacity="0.18"/>
+          <rect x="28" y="110" width="40" height="4" rx="2" fill="#3D5A3E" opacity="0.12"/>
+          <rect x="28" y="122" width="68" height="16" rx="6" fill="#3D5A3E" opacity="0.2"/>
+          <!-- Medium -->
+          <rect x="118" y="20" width="84" height="140" rx="12" fill="#fff" stroke="#E2DDD5" stroke-width="1.5" class="il-float2"/>
+          <rect x="126" y="34" width="68" height="36" rx="8" fill="#FFF8EC"/>
+          <text x="162" y="58" font-size="22" text-anchor="middle" font-family="sans-serif">🙂</text>
+          <rect x="126" y="80" width="50" height="5" rx="2.5" fill="#7A5C1E" opacity="0.4"/>
+          <rect x="126" y="90" width="64" height="4" rx="2" fill="#7A5C1E" opacity="0.2"/>
+          <rect x="126" y="100" width="40" height="4" rx="2" fill="#7A5C1E" opacity="0.12"/>
+          <rect x="126" y="112" width="68" height="16" rx="6" fill="#F5EDDC"/>
+          <!-- Low -->
+          <rect x="216" y="40" width="84" height="110" rx="12" fill="#F0EDFA" class="il-float"/>
+          <rect x="224" y="54" width="68" height="36" rx="8" fill="#4A3F6B" opacity="0.1"/>
+          <text x="258" y="78" font-size="22" text-anchor="middle" font-family="sans-serif">😴</text>
+          <rect x="224" y="100" width="50" height="5" rx="2.5" fill="#4A3F6B" opacity="0.3"/>
+          <rect x="224" y="110" width="40" height="4" rx="2" fill="#4A3F6B" opacity="0.15"/>
+          <rect x="224" y="120" width="68" height="16" rx="6" fill="#4A3F6B" opacity="0.1"/>
+          <!-- Arrow down from middle -->
+          <path d="M160 162 L160 172" stroke="#E2DDD5" stroke-width="2" stroke-linecap="round"/>
+          <path d="M154 168 L160 175 L166 168" stroke="#E2DDD5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        </svg>
+      </div>
+      <div class="intro-eyebrow">Step 1 of 3</div>
+      <div class="intro-headline">Start with how<br>you <em>actually</em> feel</div>
+      <div class="intro-body">Every morning, do a quick energy check-in. Full energy, moderate, or low — it takes three seconds and changes everything about your day.</div>
+    </div>
+
+    <!-- Slide 2: Task sorting -->
+    <div class="intro-slide slide-2">
+      <div class="intro-visual">
+        <svg viewBox="0 0 320 180" xmlns="http://www.w3.org/2000/svg" width="100%">
+          <!-- Task list cards -->
+          <!-- Urgent -->
+          <rect x="40" y="20" width="240" height="32" rx="8" fill="#F5EAE7" class="il-float"/>
+          <circle cx="56" cy="36" r="8" fill="#8B3A2A" opacity="0.25"/>
+          <rect x="70" y="30" width="90" height="5" rx="2.5" fill="#8B3A2A" opacity="0.5"/>
+          <rect x="70" y="39" width="60" height="3.5" rx="1.75" fill="#8B3A2A" opacity="0.25"/>
+          <rect x="244" y="31" width="28" height="10" rx="5" fill="#8B3A2A" opacity="0.2"/>
+          <!-- Focus -->
+          <rect x="40" y="62" width="240" height="32" rx="8" fill="#EBF2EB" class="il-float2"/>
+          <circle cx="56" cy="78" r="8" fill="#3D5A3E" opacity="0.2"/>
+          <rect x="70" y="72" width="110" height="5" rx="2.5" fill="#3D5A3E" opacity="0.5"/>
+          <rect x="70" y="81" width="70" height="3.5" rx="1.75" fill="#3D5A3E" opacity="0.25"/>
+          <rect x="240" y="73" width="32" height="10" rx="5" fill="#3D5A3E" opacity="0.2"/>
+          <!-- Easy -->
+          <rect x="40" y="104" width="240" height="32" rx="8" fill="rgba(255,255,255,0.15)" class="il-float"/>
+          <circle cx="56" cy="120" r="8" fill="rgba(255,255,255,0.3)"/>
+          <rect x="70" y="114" width="80" height="5" rx="2.5" fill="rgba(255,255,255,0.5)"/>
+          <rect x="70" y="123" width="55" height="3.5" rx="1.75" fill="rgba(255,255,255,0.3)"/>
+          <rect x="242" y="115" width="30" height="10" rx="5" fill="rgba(255,255,255,0.2)"/>
+          <!-- Deferred -->
+          <rect x="40" y="146" width="240" height="26" rx="8" fill="rgba(255,255,255,0.06)"/>
+          <rect x="70" y="155" width="65" height="4" rx="2" fill="rgba(255,255,255,0.2)"/>
+          <rect x="70" y="162" width="100" height="3" rx="1.5" fill="rgba(255,255,255,0.1)"/>
+          <!-- Magic wand / spark -->
+          <circle cx="272" cy="78" r="18" fill="rgba(235,242,235,0.15)" class="il-pulse"/>
+          <text x="272" y="84" font-size="16" text-anchor="middle" font-family="sans-serif">✦</text>
+        </svg>
+      </div>
+      <div class="intro-eyebrow">Step 2 of 3</div>
+      <div class="intro-headline">Your tasks, sorted<br><em>for you</em></div>
+      <div class="intro-body">Add what needs doing and StudyFlow arranges them around your energy. Hard tasks when you're sharp. Easy wins when you're not. Deferred when it can wait.</div>
+    </div>
+
+    <!-- Slide 3: Progress & insights -->
+    <div class="intro-slide slide-3">
+      <div class="intro-visual">
+        <svg viewBox="0 0 320 180" xmlns="http://www.w3.org/2000/svg" width="100%" id="intro-bars-svg">
+          <!-- Week bar chart -->
+          <g transform="translate(36, 160) scale(1,-1)">
+            <!-- Mon -->
+            <rect x="0"  y="0" width="28" height="48" rx="4" fill="#C9C4E0" opacity="0.5" class="bar-anim"/>
+            <!-- Tue -->
+            <rect x="38" y="0" width="28" height="95" rx="4" fill="#EEEAF5" class="bar-anim"/>
+            <!-- Wed -->
+            <rect x="76" y="0" width="28" height="62" rx="4" fill="#C9C4E0" opacity="0.7" class="bar-anim"/>
+            <!-- Thu -->
+            <rect x="114" y="0" width="28" height="110" rx="4" fill="#EEEAF5" class="bar-anim"/>
+            <!-- Fri -->
+            <rect x="152" y="0" width="28" height="40" rx="4" fill="#C9C4E0" opacity="0.4" class="bar-anim"/>
+            <!-- Sat -->
+            <rect x="190" y="0" width="28" height="75" rx="4" fill="#EEEAF5" class="bar-anim"/>
+            <!-- Sun -->
+            <rect x="228" y="0" width="28" height="120" rx="4" fill="#EEEAF5" class="bar-anim"/>
+          </g>
+          <!-- Day labels -->
+          <text x="50"  y="175" font-size="10" text-anchor="middle" fill="#EEEAF5" opacity="0.5" font-family="sans-serif">M</text>
+          <text x="88"  y="175" font-size="10" text-anchor="middle" fill="#EEEAF5" opacity="0.5" font-family="sans-serif">T</text>
+          <text x="126" y="175" font-size="10" text-anchor="middle" fill="#EEEAF5" opacity="0.5" font-family="sans-serif">W</text>
+          <text x="164" y="175" font-size="10" text-anchor="middle" fill="#EEEAF5" opacity="0.5" font-family="sans-serif">T</text>
+          <text x="202" y="175" font-size="10" text-anchor="middle" fill="#EEEAF5" opacity="0.5" font-family="sans-serif">F</text>
+          <text x="240" y="175" font-size="10" text-anchor="middle" fill="#EEEAF5" opacity="0.5" font-family="sans-serif">S</text>
+          <text x="278" y="175" font-size="10" text-anchor="middle" fill="#EEEAF5" opacity="0.5" font-family="sans-serif">S</text>
+          <!-- Insight badge -->
+          <rect x="186" y="12" width="122" height="36" rx="10" fill="rgba(238,234,245,0.15)"/>
+          <text x="248" y="29" font-size="11" text-anchor="middle" fill="#EEEAF5" font-family="sans-serif" opacity="0.9">📈 Best week yet</text>
+          <text x="248" y="43" font-size="10" text-anchor="middle" fill="#EEEAF5" font-family="sans-serif" opacity="0.55">82% avg completion</text>
+        </svg>
+      </div>
+      <div class="intro-eyebrow">Step 3 of 3</div>
+      <div class="intro-headline">See what's actually<br><em>working</em></div>
+      <div class="intro-body">Weekly insights show your completion patterns, energy trends, and momentum over time — so you can study smarter, not just harder.</div>
+    </div>
+
+  </div><!-- /intro-slides -->
+
+  <!-- Nav bar -->
+  <div class="intro-nav nav-dark" id="intro-nav">
+    <button class="intro-btn-skip" onclick="skipIntro()">Skip</button>
+    <div class="intro-dots" id="intro-dots">
+      <div class="intro-dot active" onclick="goToSlide(0)"></div>
+      <div class="intro-dot" onclick="goToSlide(1)"></div>
+      <div class="intro-dot" onclick="goToSlide(2)"></div>
+      <div class="intro-dot" onclick="goToSlide(3)"></div>
+    </div>
+    <button class="intro-btn-next" onclick="nextSlide()">Next</button>
+  </div>
+
+</div><!-- /intro-overlay -->
+
+<div class="shell">
+  <header>
+    <div class="logo">Study<span>Flow</span></div>
+    <div class="header-right">
+      <div class="streak-chip" id="streak-chip" style="display:none" onclick="showInsights()">📅 —</div>
+      <div class="chip" id="date-label"></div>
+    </div>
+  </header>
+
+  <!-- ONBOARDING -->
+  <div class="screen active" id="screen-onboard">
+    <p class="heading">Welcome 👋</p>
+    <p class="sub">Let's set up StudyFlow for you. This takes one minute.</p>
+
+    <div class="card">
+      <div class="field-label" style="margin-bottom:7px">What's your name?</div>
+      <input id="onboard-name" placeholder="e.g. Alex" style="margin-bottom:16px">
+
+      <div class="field-label" style="margin-bottom:7px">How do you learn best? <span style="font-weight:300;text-transform:none;letter-spacing:0">(pick all that apply)</span></div>
+      <div class="style-grid">
+        <button class="style-pill" data-style="reading" onclick="toggleStyle(this)">📖 Reading<span>Textbooks, notes, articles</span></button>
+        <button class="style-pill" data-style="videos" onclick="toggleStyle(this)">🎬 Videos<span>Lectures, tutorials, clips</span></button>
+        <button class="style-pill" data-style="practice" onclick="toggleStyle(this)">✏️ Practice<span>Problems, exercises, quizzes</span></button>
+        <button class="style-pill" data-style="flashcards" onclick="toggleStyle(this)">🗂️ Flashcards<span>Active recall, spaced repetition</span></button>
+        <button class="style-pill" data-style="writing" onclick="toggleStyle(this)">📝 Writing notes<span>Summarising, mind maps</span></button>
+        <button class="style-pill" data-style="discussion" onclick="toggleStyle(this)">💬 Discussion<span>Study groups, explaining aloud</span></button>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="finishOnboard()">Get started →</button>
+    </div>
+  </div>
+
+  <!-- CHECK-IN -->
+  <div class="screen" id="screen-checkin">
+    <p class="heading" id="greeting">Good morning</p>
+    <p class="sub" id="checkin-sub">How are you feeling right now?</p>
+
+    <div id="streak-alert" style="display:none"></div>
+    <div id="burnout-alert" style="display:none"></div>
+
+    <div class="energy-grid">
+      <button class="energy-btn" data-level="high" onclick="selectEnergy(this)">
+        <div class="energy-icon icon-high">⚡</div>
+        <div><div class="e-title">Full energy</div><div class="e-desc">Sharp and ready — ideal for deep work and hard problems</div></div>
+      </button>
+      <button class="energy-btn" data-level="medium" onclick="selectEnergy(this)">
+        <div class="energy-icon icon-med">🙂</div>
+        <div><div class="e-title">Moderate energy</div><div class="e-desc">Decent focus — good for writing, review, and medium tasks</div></div>
+      </button>
+      <button class="energy-btn" data-level="low" onclick="selectEnergy(this)">
+        <div class="energy-icon icon-low">😴</div>
+        <div><div class="e-title">Low energy</div><div class="e-desc">Struggling today — let's keep it light and manageable</div></div>
+      </button>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="goToTasks()">Continue →</button>
+    </div>
+  </div>
+
+  <!-- TASKS -->
+  <div class="screen" id="screen-tasks">
+    <button class="nav-pill" onclick="show('screen-checkin')">← Change energy</button>
+
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:5px;flex-wrap:wrap">
+      <p class="heading" style="margin-bottom:0">Add your tasks</p>
+      <span class="tag tag-energy" id="energy-pill-tasks" style="margin-left:auto"></span>
+    </div>
+    <p class="sub">What do you need to get done today?</p>
+
+    <div id="micro-mode-panel" style="display:none">
+      <div class="alert alert-warn">
+        <strong>Micro-progress mode activated.</strong><br>
+        You've had several low-energy days. Let's protect momentum — pick one small task below, or add your own.
+      </div>
+      <div class="micro-grid" id="micro-suggestions"></div>
+      <div style="margin:13px 0 5px;font-size:12px;color:var(--text-muted)">Or add your own tasks below:</div>
+    </div>
+
+    <div class="card">
+      <div class="form-grid">
+        <div><div class="field-label">Task name</div><input id="task-name" placeholder="e.g. Read chapter 5"></div>
+        <div><div class="field-label">Subject</div><input id="task-subject" placeholder="e.g. Biology"></div>
+      </div>
+      <div class="form-grid-3">
+        <div>
+          <div class="field-label">Effort</div>
+          <select id="task-effort">
+            <option value="high">Hard</option>
+            <option value="medium" selected>Medium</option>
+            <option value="low">Easy</option>
+          </select>
+        </div>
+        <div><div class="field-label">Duration (min)</div><input id="task-duration" type="number" value="30" min="5" max="300"></div>
+        <div>
+          <div class="field-label">Due</div>
+          <select id="task-due">
+            <option value="today">Today</option>
+            <option value="tomorrow">Tomorrow</option>
+            <option value="thisweek">This week</option>
+            <option value="later">Later</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn btn-full" onclick="addTask()">+ Add task</button>
+    </div>
+
+    <div id="task-list-section" style="display:none">
+      <div style="display:flex;align-items:center;margin-bottom:9px">
+        <span style="font-size:13px;color:var(--text-muted)">Tasks added: <strong id="task-count" style="color:var(--text)">0</strong></span>
+      </div>
+      <div class="card" id="task-preview-list"></div>
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="goToPlan()">Build my plan →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DAY PLAN -->
+  <div class="screen" id="screen-plan">
+    <button class="nav-pill" onclick="show('screen-tasks')">← Edit tasks</button>
+
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:5px;flex-wrap:wrap">
+      <p class="heading" style="margin-bottom:0">Your day plan</p>
+      <span class="tag tag-energy" id="energy-pill-plan" style="margin-left:auto"></span>
+    </div>
+    <p class="sub" id="plan-subtitle"></p>
+
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-num" id="stat-total">0</div><div class="stat-label">Tasks</div></div>
+      <div class="stat-card"><div class="stat-num" id="stat-mins">0m</div><div class="stat-label">Est. time</div></div>
+      <div class="stat-card"><div class="stat-num" id="stat-done">0</div><div class="stat-label">Done</div></div>
+    </div>
+
+    <div class="progress-wrap">
+      <div class="progress-track"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+      <div class="progress-text" id="progress-label">0% complete</div>
+    </div>
+
+    <div id="plan-alert" style="display:none;margin-bottom:14px"></div>
+    <div class="tip-box" id="tip-box"></div>
+
+    <div id="urgent-section" class="bucket-section" style="display:none">
+      <div class="bucket-head"><span class="bucket-label" style="color:var(--urgent)">🔴 Due today — priority</span><div class="bucket-line"></div></div>
+      <div class="card" id="urgent-list"></div>
+    </div>
+
+    <div id="focus-section" class="bucket-section">
+      <div class="bucket-head"><span class="bucket-label" id="focus-head-label">⚡ Focus tasks</span><div class="bucket-line"></div></div>
+      <div class="card" id="focus-list"></div>
+    </div>
+
+    <div id="easy-section" class="bucket-section" style="display:none">
+      <div class="bucket-head"><span class="bucket-label">🌿 Lighter tasks</span><div class="bucket-line"></div></div>
+      <div class="card" id="easy-list"></div>
+    </div>
+
+    <div id="defer-section" class="bucket-section" style="display:none">
+      <div class="bucket-head"><span class="bucket-label">📅 Saved for later</span><div class="bucket-line"></div></div>
+      <div class="card" id="defer-list"></div>
+    </div>
+
+    <div class="divider"></div>
+    <div class="bottom-actions">
+      <button class="btn btn-sm btn-amber" onclick="showInsights()">📊 Weekly insights</button>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-sm" onclick="endDay()">✓ End day</button>
+        <button class="btn btn-sm" style="color:var(--text-muted)" onclick="resetDay()">Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- INSIGHTS -->
+  <div class="screen" id="screen-insights">
+    <button class="nav-pill" onclick="goBackFromInsights()">← Back</button>
+    <p class="heading">Weekly insights</p>
+    <p class="sub" id="insights-name-line">Your progress at a glance</p>
+
+    <div class="tab-row">
+      <div class="tab active" onclick="switchTab('tab-history')">History</div>
+      <div class="tab" onclick="switchTab('tab-patterns')">Patterns</div>
+    </div>
+
+    <div class="tab-panel active" id="tab-history">
+      <div class="week-row" id="week-chart"></div>
+      <div class="card" id="history-list"></div>
+    </div>
+
+    <div class="tab-panel" id="tab-patterns">
+      <div class="card" id="patterns-content"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+let state = { profile: null, today: null, history: [], nextId: 1 };
+let prevScreen = 'screen-plan';
+
+// ── Intro slides ───────────────────────────────────────────────────────────────
+const SLIDE_COUNT = 4;
+let currentSlide = 0;
+const slideNavThemes  = ['nav-dark','nav-light','nav-green','nav-purple'];
+const slideNextLabels = ['Next →','Next →','Next →','Get started'];
+
+function showIntro() {
+  document.getElementById('intro-overlay').style.display = 'flex';
+  updateIntroNav();
+}
+
+function skipIntro()  { closeIntro(); }
+
+function nextSlide() {
+  if (currentSlide < SLIDE_COUNT - 1) goToSlide(currentSlide + 1);
+  else closeIntro();
+}
+
+function goToSlide(n) {
+  currentSlide = n;
+  document.getElementById('intro-slides').style.transform = 'translateX(-' + (n * 100) + 'vw)';
+  updateIntroNav();
+}
+
+function updateIntroNav() {
+  const nav = document.getElementById('intro-nav');
+  nav.className = 'intro-nav ' + slideNavThemes[currentSlide];
+  document.querySelectorAll('.intro-dot').forEach((d, i) => d.classList.toggle('active', i === currentSlide));
+  document.querySelector('.intro-btn-next').textContent = slideNextLabels[currentSlide];
+}
+
+function closeIntro() {
+  localStorage.setItem('sf_intro', '1');
+  const o = document.getElementById('intro-overlay');
+  o.style.transition = 'opacity 0.4s ease';
+  o.style.opacity = '0';
+  setTimeout(() => {
+    o.style.display = 'none'; o.style.opacity = '';
+    if (!state.profile) show('screen-onboard');
+  }, 400);
+}
+
+// Swipe support
+(function() {
+  let sx = 0;
+  const el = document.getElementById('intro-overlay');
+  el.addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, { passive: true });
+  el.addEventListener('touchend', e => {
+    const dx = e.changedTouches[0].clientX - sx;
+    if (Math.abs(dx) > 48) {
+      if (dx < 0 && currentSlide < SLIDE_COUNT - 1) goToSlide(currentSlide + 1);
+      if (dx > 0 && currentSlide > 0) goToSlide(currentSlide - 1);
+    }
+  }, { passive: true });
+})();
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+function init() {
+  load();
+  setGreeting();
+  document.getElementById('date-label').textContent = new Date().toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+  // Show intro only on very first visit (no profile yet and not dismissed)
+  const introDone = localStorage.getItem('sf_intro');
+  if (!state.profile && !introDone) {
+    showIntro();
+    // After intro closes, land on onboarding — already the default
+    return;
+  }
+  localStorage.setItem('sf_intro', '1');
+  if (!state.profile) { show('screen-onboard'); return; }
+  initDay();
+  renderStreakChip();
+}
+
+function save() { try { localStorage.setItem('sf_v3', JSON.stringify(state)); } catch(e) {} }
+function load() { try { const s = localStorage.getItem('sf_v3'); if (s) state = JSON.parse(s); } catch(e) {} }
+
+function show(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function setGreeting() {
+  const h = new Date().getHours();
+  const name = state.profile ? ' ' + state.profile.name : '';
+  const g = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+  document.getElementById('greeting').textContent = g + name;
+}
+
+// ── Onboarding ─────────────────────────────────────────────────────────────────
+function toggleStyle(btn) { btn.classList.toggle('selected'); }
+
+function finishOnboard() {
+  const name = document.getElementById('onboard-name').value.trim() || 'Student';
+  const styles = [...document.querySelectorAll('.style-pill.selected')].map(b => b.dataset.style);
+  state.profile = { name, styles: styles.length ? styles : ['reading'] };
+  save();
+  setGreeting();
+  initDay();
+  renderStreakChip();
+  checkAlerts();
+  show('screen-checkin');
+}
+
+// ── Day init ───────────────────────────────────────────────────────────────────
+function todayStr() { return new Date().toISOString().split('T')[0]; }
+
+function initDay() {
+  const td = todayStr();
+  if (!state.today || state.today.date !== td) {
+    if (state.today && state.today.energy) archiveDay();
+    state.today = { date: td, energy: null, tasks: [] };
+    save();
+  }
+  checkAlerts();
+  if (state.today.energy && state.today.tasks.length > 0) { renderPlan(); show('screen-plan'); }
+  else if (state.today.energy) { show('screen-tasks'); }
+  else { show('screen-checkin'); }
+}
+
+function archiveDay() {
+  const d = state.today;
+  const total = d.tasks.length;
+  const completed = d.tasks.filter(t => t.done).length;
+  const pct = total > 0 ? Math.round(completed / total * 100) : 0;
+  state.history.push({ date: d.date, energy: d.energy, total, completed, pct });
+  if (state.history.length > 60) state.history = state.history.slice(-60);
+}
+
+// ── Alerts ─────────────────────────────────────────────────────────────────────
+function lowEnergyStreak() {
+  let streak = 0;
+  for (const d of [...state.history].reverse()) { if (d.energy === 'low') streak++; else break; }
+  return streak;
+}
+
+function checkAlerts() {
+  const streak = lowEnergyStreak();
+  const recent = state.history.slice(-5);
+  const overloaded = recent.filter(d => d.total >= 4 && d.pct < 40).length >= 3;
+  const avgPct = recent.length ? Math.round(recent.reduce((s, d) => s + d.pct, 0) / recent.length) : null;
+
+  const streakEl = document.getElementById('streak-alert');
+  if (streak >= 3) {
+    streakEl.style.display = 'block';
+    streakEl.innerHTML = `<div class="alert alert-warn"><strong>${streak} low-energy days in a row.</strong> That's okay — let's protect momentum with even a 15-minute session today. Small wins count.</div>`;
+  } else { streakEl.style.display = 'none'; }
+
+  const burnoutEl = document.getElementById('burnout-alert');
+  if (overloaded) {
+    burnoutEl.style.display = 'block';
+    burnoutEl.innerHTML = `<div class="alert alert-urgent"><strong>You may be overloaded.</strong> Heavy workload + low completion this week. Today, let's aim for fewer, more achievable tasks.</div>`;
+  } else { burnoutEl.style.display = 'none'; }
+
+  const sub = document.getElementById('checkin-sub');
+  if (streak >= 3) sub.textContent = 'Any energy is good energy. Even a small session builds momentum.';
+  else if (avgPct !== null && avgPct >= 70) sub.textContent = `Strong week — ${avgPct}% average completion. How are you feeling today?`;
+  else sub.textContent = 'How are you feeling right now?';
+}
+
+// ── Micro mode ─────────────────────────────────────────────────────────────────
+function renderMicroMode() {
+  const panel = document.getElementById('micro-mode-panel');
+  const streak = lowEnergyStreak();
+  if (state.today.energy === 'low' && streak >= 2) {
+    panel.style.display = 'block';
+    const styles = (state.profile && state.profile.styles.length) ? state.profile.styles : ['reading'];
+    const microMap = {
+      reading:    { label: 'Read 3 pages',      desc: 'Any subject' },
+      videos:     { label: 'Watch one clip',     desc: '10-min section' },
+      practice:   { label: 'Solve 3 problems',   desc: 'Easy difficulty' },
+      flashcards: { label: 'Review 10 cards',    desc: 'Spaced repetition' },
+      writing:    { label: 'Write a summary',    desc: 'One topic, 5 min' },
+      discussion: { label: 'Explain one concept',desc: 'Out loud or to a friend' }
+    };
+    const shown = styles.slice(0, 4);
+    document.getElementById('micro-suggestions').innerHTML = shown.map(s => {
+      const m = microMap[s] || { label: 'Quick review', desc: '10 minutes' };
+      return `<button class="micro-card" onclick="addMicroTask('${esc(m.label)}')"><strong>${esc(m.label)}</strong>${esc(m.desc)}</button>`;
+    }).join('');
+  } else { panel.style.display = 'none'; }
+}
+
+function addMicroTask(name) {
+  state.today.tasks.push({ id: state.nextId++, name, subject: 'Micro-session', effort: 'low', duration: 15, due: 'today', done: false });
+  save();
+  renderPreview();
+}
+
+// ── Energy ─────────────────────────────────────────────────────────────────────
+function selectEnergy(btn) {
+  document.querySelectorAll('.energy-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  state.today.energy = btn.dataset.level;
+  save();
+}
+
+function goToTasks() {
+  if (!state.today.energy) { alert('Please select your energy level first.'); return; }
+  const labels = { high: '⚡ Full energy', medium: '🙂 Moderate energy', low: '😴 Low energy' };
+  document.getElementById('energy-pill-tasks').textContent = labels[state.today.energy];
+  renderMicroMode();
+  renderPreview();
+  show('screen-tasks');
+}
+
+// ── Task management ────────────────────────────────────────────────────────────
+function addTask() {
+  const name = document.getElementById('task-name').value.trim();
+  if (!name) { alert('Please enter a task name.'); return; }
+  state.today.tasks.push({
+    id: state.nextId++, name,
+    subject: document.getElementById('task-subject').value.trim(),
+    effort: document.getElementById('task-effort').value,
+    duration: parseInt(document.getElementById('task-duration').value) || 30,
+    due: document.getElementById('task-due').value,
+    done: false
+  });
+  document.getElementById('task-name').value = '';
+  document.getElementById('task-subject').value = '';
+  document.getElementById('task-effort').value = 'medium';
+  document.getElementById('task-duration').value = '30';
+  document.getElementById('task-due').value = 'today';
+  save();
+  renderPreview();
+  document.getElementById('task-name').focus();
+}
+
+function removeTask(id) {
+  state.today.tasks = state.today.tasks.filter(t => t.id !== id);
+  save(); renderPreview();
+}
+
+function renderPreview() {
+  const sec = document.getElementById('task-list-section');
+  const list = document.getElementById('task-preview-list');
+  document.getElementById('task-count').textContent = state.today.tasks.length;
+  if (!state.today.tasks.length) { sec.style.display = 'none'; return; }
+  sec.style.display = 'block';
+  const eL = { high: 'Hard', medium: 'Medium', low: 'Easy' };
+  const eC = { high: 'tag-high', medium: 'tag-med', low: 'tag-low' };
+  list.innerHTML = state.today.tasks.map(t => `
+    <div class="task-item">
+      <div class="task-body">
+        <div class="task-name">${esc(t.name)}</div>
+        <div class="task-meta">${t.subject ? esc(t.subject) + ' · ' : ''}${t.duration} min · ${t.due}</div>
+      </div>
+      <div class="task-right">
+        <span class="tag ${eC[t.effort]}">${eL[t.effort]}</span>
+        <button class="btn btn-sm" onclick="removeTask(${t.id})" style="padding:3px 9px;font-size:12px;color:var(--text-muted)">✕</button>
+      </div>
+    </div>`).join('');
+}
+
+function toggleDone(id) {
+  const t = state.today.tasks.find(t => t.id === id);
+  if (t) { t.done = !t.done; save(); renderPlan(); }
+}
+
+// ── Sorting ────────────────────────────────────────────────────────────────────
+function sortedTasks() {
+  const uS = { today: 0, tomorrow: 1, thisweek: 2, later: 3 };
+  const eS = { high: 0, medium: 1, low: 2 };
+  const energy = state.today.energy;
+  return [...state.today.tasks].sort((a, b) => {
+    if (energy === 'high') return uS[a.due] - uS[b.due] || eS[a.effort] - eS[b.effort];
+    if (energy === 'medium') return uS[a.due] - uS[b.due] || (a.effort === 'high' ? -1 : b.effort === 'high' ? 1 : 0);
+    return uS[a.due] - uS[b.due] || eS[b.effort] - eS[a.effort];
+  });
+}
+
+function getBucket(t, energy) {
+  if (t.due === 'today' && t.effort === 'high') return 'urgent';
+  if (energy === 'high') return t.due === 'later' ? 'defer' : t.effort === 'low' ? 'easy' : 'focus';
+  if (energy === 'medium') {
+    if (t.effort === 'high') return t.due === 'today' ? 'urgent' : 'defer';
+    return t.effort === 'medium' ? 'focus' : 'easy';
+  }
+  if (t.effort === 'high') return t.due === 'today' ? 'urgent' : 'defer';
+  if (t.effort === 'medium' && t.due === 'later') return 'defer';
+  return 'easy';
+}
+
+// ── Render plan ────────────────────────────────────────────────────────────────
+function taskCard(t) {
+  const eT = { high: 'tag-high', medium: 'tag-med', low: 'tag-low' };
+  const eL = { high: 'Hard', medium: 'Medium', low: 'Easy' };
+  const dL = { today: 'due today', tomorrow: 'due tomorrow', thisweek: 'this week', later: 'later' };
+  return `<div class="task-item">
+    <div class="check-ring ${t.done ? 'done' : ''}" onclick="toggleDone(${t.id})" role="checkbox" aria-checked="${t.done}" aria-label="Mark done">${t.done ? '✓' : ''}</div>
+    <div class="task-body">
+      <div class="task-name ${t.done ? 'done' : ''}">${esc(t.name)}</div>
+      <div class="task-meta">${t.subject ? esc(t.subject) + ' · ' : ''}${t.duration} min · ${dL[t.due]}</div>
+    </div>
+    <div class="task-right"><span class="tag ${eT[t.effort]}">${eL[t.effort]}</span></div>
+  </div>`;
+}
+
+function renderBucket(listId, sectionId, items) {
+  const sec = document.getElementById(sectionId);
+  if (!items.length) { sec.style.display = 'none'; return; }
+  sec.style.display = 'block';
+  document.getElementById(listId).innerHTML = items.map(taskCard).join('');
+}
+
+function styleTip(energy) {
+  if (!state.profile || !state.profile.styles.length) return '';
+  const map = {
+    reading:    { high: 'A dense chapter is within reach today.', medium: 'Good time for a focused reading session.', low: 'Even skimming headings counts as progress.' },
+    videos:     { high: 'Watch and take notes — retention is high right now.', medium: 'A lecture recap fits well today.', low: 'A short video clip counts.' },
+    practice:   { high: 'Push with harder problems while focus is sharp.', medium: 'A practice set is a solid choice.', low: 'Even 3 easy questions builds the habit.' },
+    flashcards: { high: 'Great day to introduce new cards.', medium: 'Work through your due cards.', low: 'Just run your existing deck — no new material needed.' },
+    writing:    { high: 'Good day to draft or synthesise a topic.', medium: 'Rewriting notes from memory works well.', low: 'One key idea per subject is enough.' },
+    discussion: { high: 'Explain a concept out loud — test your understanding.', medium: 'Talk through a tricky topic.', low: 'A voice note to yourself counts.' }
+  };
+  const s = state.profile.styles[0];
+  return map[s] ? ' ' + map[s][energy] : '';
+}
+
+function renderPlan() {
+  const energy = state.today.energy;
+  const labels = { high: '⚡ Full energy', medium: '🙂 Moderate energy', low: '😴 Low energy' };
+  document.getElementById('energy-pill-plan').textContent = labels[energy];
+
+  const sorted = sortedTasks();
+  const buckets = { urgent: [], focus: [], easy: [], defer: [] };
+  sorted.forEach(t => buckets[getBucket(t, energy)].push(t));
+
+  const total = state.today.tasks.length;
+  const done = state.today.tasks.filter(t => t.done).length;
+  const remaining = state.today.tasks.filter(t => !t.done).reduce((s, t) => s + t.duration, 0);
+  const pct = total > 0 ? Math.round(done / total * 100) : 0;
+
+  document.getElementById('stat-total').textContent = total;
+  document.getElementById('stat-mins').textContent = remaining >= 60 ? Math.floor(remaining / 60) + 'h ' + (remaining % 60) + 'm' : remaining + 'm';
+  document.getElementById('stat-done').textContent = done;
+  document.getElementById('progress-fill').style.width = pct + '%';
+  document.getElementById('progress-label').textContent = pct + '% complete · ' + (total - done) + ' remaining';
+
+  const planAlert = document.getElementById('plan-alert');
+  if (pct >= 100) { planAlert.style.display = 'block'; planAlert.innerHTML = `<div class="alert alert-success"><strong>All done! 🎉</strong> You completed everything — brilliant session.</div>`; }
+  else if (pct >= 70 && done > 0) { planAlert.style.display = 'block'; planAlert.innerHTML = `<div class="alert alert-success"><strong>Great progress.</strong> ${pct}% done and counting.</div>`; }
+  else { planAlert.style.display = 'none'; }
+
+  const tips = {
+    high: `<strong>Peak mode.</strong> Front-load the hardest tasks — focus is sharpest early.${styleTip(energy)}`,
+    medium: `<strong>Steady energy.</strong> Warm up with something manageable, then push through a focus task.${styleTip(energy)}`,
+    low: `<strong>Take it easy.</strong> Small wins keep momentum going. Hard non-urgent tasks are deferred — that's intentional.${styleTip(energy)}`
+  };
+  document.getElementById('tip-box').innerHTML = tips[energy];
+
+  const planSubs = { high: 'Prioritised for peak performance', medium: 'Balanced for moderate focus', low: 'Light and manageable for today' };
+  document.getElementById('plan-subtitle').textContent = planSubs[energy];
+
+  const focusHeads = { high: '⚡ Deep work first', medium: '📝 Main focus tasks', low: '🌿 Manageable tasks' };
+  document.getElementById('focus-head-label').textContent = focusHeads[energy];
+
+  renderBucket('urgent-list', 'urgent-section', buckets.urgent);
+  renderBucket('focus-list', 'focus-section', buckets.focus);
+  renderBucket('easy-list', 'easy-section', buckets.easy);
+  renderBucket('defer-list', 'defer-section', buckets.defer);
+}
+
+function goToPlan() {
+  if (!state.today.tasks.length) { alert('Add at least one task first.'); return; }
+  renderPlan(); show('screen-plan');
+}
+
+// ── End day ────────────────────────────────────────────────────────────────────
+function endDay() {
+  if (!state.today.energy) return;
+  archiveDay();
+  state.today = { date: todayStr(), energy: null, tasks: [] };
+  save();
+  renderStreakChip();
+  showInsights();
+}
+
+function resetDay() {
+  if (!confirm('Reset today and start fresh?')) return;
+  state.today = { date: todayStr(), energy: null, tasks: [] };
+  save();
+  document.querySelectorAll('.energy-btn').forEach(b => b.classList.remove('selected'));
+  checkAlerts();
+  show('screen-checkin');
+}
+
+// ── Insights ───────────────────────────────────────────────────────────────────
+function showInsights() {
+  prevScreen = document.querySelector('.screen.active').id;
+  renderInsights(); show('screen-insights');
+}
+
+function goBackFromInsights() { show(prevScreen || 'screen-plan'); }
+
+function switchTab(id) {
+  document.querySelectorAll('.tab').forEach((t, i) => t.classList.toggle('active', ['tab-history','tab-patterns'][i] === id));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === id));
+}
+
+function renderInsights() {
+  const name = state.profile ? state.profile.name : 'you';
+  document.getElementById('insights-name-line').textContent = name + "'s progress at a glance";
+  const last7 = getLast7();
+  renderWeekChart(last7);
+  renderHistoryList(last7);
+  renderPatterns();
+}
+
+function getLast7() {
+  const days = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(); d.setDate(d.getDate() - i);
+    const ds = d.toISOString().split('T')[0];
+    const label = d.toLocaleDateString('en-GB', { weekday: 'short' });
+    const found = state.history.find(h => h.date === ds);
+    days.push(found ? { ...found, label } : { date: ds, label, energy: null, total: 0, completed: 0, pct: 0 });
+  }
+  return days;
+}
+
+function renderWeekChart(days) {
+  const maxTotal = Math.max(...days.map(d => d.total), 1);
+  const colorMap = { high: 'bar-high', medium: 'bar-med', low: 'bar-low' };
+  document.getElementById('week-chart').innerHTML = days.map(d => {
+    const h = d.total > 0 ? Math.round((d.total / maxTotal) * 44) : 4;
+    const cls = d.energy ? (colorMap[d.energy] || 'bar-empty') : 'bar-empty';
+    return `<div class="week-day">
+      <div class="week-pct">${d.total > 0 ? d.pct + '%' : '—'}</div>
+      <div class="week-bar-wrap"><div class="week-bar ${cls}" style="height:${h}px"></div></div>
+      <div class="week-label">${d.label}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderHistoryList(days) {
+  const eL = { high: '⚡ Full', medium: '🙂 Moderate', low: '😴 Low' };
+  const filled = days.filter(d => d.total > 0).reverse();
+  if (!filled.length) { document.getElementById('history-list').innerHTML = '<p style="color:var(--text-muted);font-size:13px;padding:6px 0;font-weight:300">No history yet — end your first day to see it here.</p>'; return; }
+  document.getElementById('history-list').innerHTML = filled.map(d => `
+    <div class="insight-line" style="display:flex;align-items:center;gap:10px">
+      <span style="font-size:12px;color:var(--text-muted);min-width:46px">${fmtDate(d.date)}</span>
+      <span style="flex:1"><strong>${d.completed}/${d.total}</strong> tasks · ${d.pct}%</span>
+      <span style="font-size:12px;color:var(--text-muted)">${eL[d.energy] || '—'}</span>
+    </div>`).join('');
+}
+
+function renderPatterns() {
+  const h = state.history;
+  const panel = document.getElementById('patterns-content');
+  if (h.length < 3) { panel.innerHTML = '<p style="color:var(--text-muted);font-size:13px;font-weight:300">Come back after a few more days — patterns will appear here once you have history.</p>'; return; }
+
+  const avgPct = Math.round(h.reduce((s, d) => s + d.pct, 0) / h.length);
+  const highDays = h.filter(d => d.energy === 'high');
+  const lowDays  = h.filter(d => d.energy === 'low');
+  const avgHigh  = highDays.length ? Math.round(highDays.reduce((s, d) => s + d.pct, 0) / highDays.length) : null;
+  const avgLow   = lowDays.length  ? Math.round(lowDays.reduce((s, d)  => s + d.pct, 0) / lowDays.length)  : null;
+  const streak   = lowEnergyStreak();
+  const bestDay  = h.reduce((best, d) => d.pct > (best ? best.pct : -1) ? d : best, null);
+
+  const lines = [];
+  lines.push(`<div class="insight-line">Over <strong>${h.length} days</strong>, your average completion is <strong>${avgPct}%</strong>.</div>`);
+  if (avgHigh !== null) lines.push(`<div class="insight-line">On <strong>full-energy days</strong>, you complete an average of <strong>${avgHigh}%</strong> of tasks.</div>`);
+  if (avgLow  !== null) lines.push(`<div class="insight-line">On <strong>low-energy days</strong>, you still complete <strong>${avgLow}%</strong> — that's real progress.</div>`);
+  if (bestDay) lines.push(`<div class="insight-line">Your best day was <strong>${fmtDate(bestDay.date)}</strong> with <strong>${bestDay.pct}%</strong> completion.</div>`);
+  if (streak >= 2) lines.push(`<div class="insight-line" style="color:var(--warn)"><strong>${streak} low-energy days in a row.</strong> Consider lighter goals or scheduling a genuine rest day.</div>`);
+  if (avgPct >= 75) lines.push(`<div class="insight-line" style="color:var(--accent)"><strong>Strong consistency.</strong> You're completing most of what you plan — consider slightly more ambitious tasks.</div>`);
+  if (avgPct < 40 && h.length >= 5) lines.push(`<div class="insight-line" style="color:var(--urgent)"><strong>Low completion rate.</strong> Try planning fewer tasks per day — quality over quantity.</div>`);
+
+  panel.innerHTML = lines.join('');
+}
+
+// ── Streak chip ────────────────────────────────────────────────────────────────
+function renderStreakChip() {
+  const chip = document.getElementById('streak-chip');
+  const activeDays = state.history.slice(-7).filter(d => d.total > 0).length;
+  if (activeDays > 0) { chip.style.display = 'block'; chip.textContent = `📅 ${activeDays} day${activeDays !== 1 ? 's' : ''} this week`; }
+  else { chip.style.display = 'none'; }
+}
+
+// ── Helpers ────────────────────────────────────────────────────────────────────
+function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function fmtDate(s) { return new Date(s + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); }
+
+// ── Keyboard ───────────────────────────────────────────────────────────────────
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && document.getElementById('screen-tasks').classList.contains('active')) {
+    const f = document.activeElement;
+    if (f && (f.tagName === 'INPUT' || f.tagName === 'SELECT')) addTask();
+  }
+});
+
+init();
+</script>
+</body>
+</html>
